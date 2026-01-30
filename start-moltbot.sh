@@ -212,17 +212,22 @@ if (process.env.SLACK_BOT_TOKEN && process.env.SLACK_APP_TOKEN) {
 // Usage: Set AI_GATEWAY_BASE_URL or ANTHROPIC_BASE_URL to your endpoint like:
 //   https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/anthropic
 //   https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/openai
+//   https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/google
+// Or set GOOGLE_API_KEY / OPENAI_API_KEY directly without a gateway
 const baseUrl = process.env.AI_GATEWAY_BASE_URL || process.env.ANTHROPIC_BASE_URL || '';
-const isOpenAI = baseUrl.endsWith('/openai');
+const isOpenAIGateway = baseUrl.endsWith('/openai');
+const isGoogleGateway = baseUrl.endsWith('/google');
 
-if (isOpenAI) {
-    // Create custom openai provider config with baseUrl override
-    // Omit apiKey so moltbot falls back to OPENAI_API_KEY env var
-    console.log('Configuring OpenAI provider with base URL:', baseUrl);
+// Check for direct API keys (no gateway)
+const hasDirectGoogleKey = !baseUrl && process.env.GOOGLE_API_KEY;
+const hasDirectOpenAIKey = !baseUrl && process.env.OPENAI_API_KEY && !process.env.ANTHROPIC_API_KEY;
+
+if (isOpenAIGateway || hasDirectOpenAIKey) {
+    // OpenAI provider config
+    console.log('Configuring OpenAI provider' + (baseUrl ? ' with base URL: ' + baseUrl : ' with direct API key'));
     config.models = config.models || {};
     config.models.providers = config.models.providers || {};
-    config.models.providers.openai = {
-        baseUrl: baseUrl,
+    const openaiConfig = {
         api: 'openai-responses',
         models: [
             { id: 'gpt-5.2', name: 'GPT-5.2', contextWindow: 200000 },
@@ -230,12 +235,39 @@ if (isOpenAI) {
             { id: 'gpt-4.5-preview', name: 'GPT-4.5 Preview', contextWindow: 128000 },
         ]
     };
+    if (baseUrl) {
+        openaiConfig.baseUrl = baseUrl;
+    }
+    config.models.providers.openai = openaiConfig;
     // Add models to the allowlist so they appear in /models
     config.agents.defaults.models = config.agents.defaults.models || {};
     config.agents.defaults.models['openai/gpt-5.2'] = { alias: 'GPT-5.2' };
     config.agents.defaults.models['openai/gpt-5'] = { alias: 'GPT-5' };
     config.agents.defaults.models['openai/gpt-4.5-preview'] = { alias: 'GPT-4.5' };
     config.agents.defaults.model.primary = 'openai/gpt-5.2';
+} else if (isGoogleGateway || hasDirectGoogleKey) {
+    // Google Gemini provider config
+    console.log('Configuring Google Gemini provider' + (baseUrl ? ' with base URL: ' + baseUrl : ' with direct API key'));
+    config.models = config.models || {};
+    config.models.providers = config.models.providers || {};
+    const googleConfig = {
+        api: 'google-gemini',
+        models: [
+            { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro', contextWindow: 1000000 },
+            { id: 'gemini-2.0-flash', name: 'Gemini 2.0 Flash', contextWindow: 1000000 },
+            { id: 'gemini-1.5-pro', name: 'Gemini 1.5 Pro', contextWindow: 2000000 },
+        ]
+    };
+    if (baseUrl) {
+        googleConfig.baseUrl = baseUrl;
+    }
+    config.models.providers.google = googleConfig;
+    // Add models to the allowlist so they appear in /models
+    config.agents.defaults.models = config.agents.defaults.models || {};
+    config.agents.defaults.models['google/gemini-2.5-pro'] = { alias: 'Gemini 2.5 Pro' };
+    config.agents.defaults.models['google/gemini-2.0-flash'] = { alias: 'Gemini 2.0 Flash' };
+    config.agents.defaults.models['google/gemini-1.5-pro'] = { alias: 'Gemini 1.5 Pro' };
+    config.agents.defaults.model.primary = 'google/gemini-2.5-pro';
 } else if (baseUrl) {
     console.log('Configuring Anthropic provider with base URL:', baseUrl);
     config.models = config.models || {};

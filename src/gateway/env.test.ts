@@ -37,6 +37,18 @@ describe('buildEnvVars', () => {
     expect(result.ANTHROPIC_API_KEY).toBeUndefined();
   });
 
+  it('maps AI_GATEWAY_API_KEY to GOOGLE_API_KEY for Google gateway', () => {
+    const env = createMockEnv({
+      AI_GATEWAY_API_KEY: 'sk-gateway-key',
+      AI_GATEWAY_BASE_URL: 'https://gateway.ai.cloudflare.com/v1/123/my-gw/google',
+    });
+    const result = buildEnvVars(env);
+    expect(result.GOOGLE_API_KEY).toBe('sk-gateway-key');
+    expect(result.GOOGLE_BASE_URL).toBe('https://gateway.ai.cloudflare.com/v1/123/my-gw/google');
+    expect(result.ANTHROPIC_API_KEY).toBeUndefined();
+    expect(result.OPENAI_API_KEY).toBeUndefined();
+  });
+
   it('passes AI_GATEWAY_BASE_URL directly', () => {
     const env = createMockEnv({
       AI_GATEWAY_BASE_URL: 'https://gateway.ai.cloudflare.com/v1/123/my-gw/anthropic',
@@ -83,6 +95,24 @@ describe('buildEnvVars', () => {
     const env = createMockEnv({ OPENAI_API_KEY: 'sk-openai-key' });
     const result = buildEnvVars(env);
     expect(result.OPENAI_API_KEY).toBe('sk-openai-key');
+  });
+
+  it('includes GOOGLE_API_KEY when set directly (no gateway)', () => {
+    const env = createMockEnv({ GOOGLE_API_KEY: 'google-api-key' });
+    const result = buildEnvVars(env);
+    expect(result.GOOGLE_API_KEY).toBe('google-api-key');
+  });
+
+  it('AI_GATEWAY_* takes precedence over direct provider keys for Google', () => {
+    const env = createMockEnv({
+      AI_GATEWAY_API_KEY: 'gateway-key',
+      AI_GATEWAY_BASE_URL: 'https://gateway.example.com/google',
+      GOOGLE_API_KEY: 'direct-key',
+    });
+    const result = buildEnvVars(env);
+    expect(result.GOOGLE_API_KEY).toBe('gateway-key');
+    expect(result.AI_GATEWAY_BASE_URL).toBe('https://gateway.example.com/google');
+    expect(result.GOOGLE_BASE_URL).toBe('https://gateway.example.com/google');
   });
 
   it('maps MOLTBOT_GATEWAY_TOKEN to CLAWDBOT_GATEWAY_TOKEN for container', () => {

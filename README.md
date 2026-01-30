@@ -11,7 +11,11 @@ Run [Moltbot](https://molt.bot/) personal AI assistant in a [Cloudflare Sandbox]
 ## Requirements
 
 - [Workers Paid plan](https://www.cloudflare.com/plans/developer-platform/) ($5 USD/month) — required for Cloudflare Sandbox containers
-- [Anthropic API key](https://console.anthropic.com/) — for Claude access, or you can use AI Gateway's [Unified Billing](https://developers.cloudflare.com/ai-gateway/features/unified-billing/)
+- An API key from a supported provider:
+  - [Anthropic API key](https://console.anthropic.com/) — for Claude models
+  - [OpenAI API key](https://platform.openai.com/) — for GPT models
+  - [Google AI API key](https://aistudio.google.com/apikey) — for Gemini models
+  - Or use AI Gateway's [Unified Billing](https://developers.cloudflare.com/ai-gateway/features/unified-billing/)
 
 The following Cloudflare features used by this project have free tiers:
 - Cloudflare Access (authentication)
@@ -353,7 +357,26 @@ npx wrangler secret put AI_GATEWAY_BASE_URL
 npm run deploy
 ```
 
-The `AI_GATEWAY_*` variables take precedence over `ANTHROPIC_*` if both are set.
+The `AI_GATEWAY_*` variables take precedence over direct provider keys if both are set.
+
+### Using Google Gemini
+
+To use Gemini models via AI Gateway:
+
+```bash
+# Your Google AI API key
+npx wrangler secret put AI_GATEWAY_API_KEY
+
+# Your AI Gateway endpoint URL for Google
+npx wrangler secret put AI_GATEWAY_BASE_URL
+# Enter: https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/google
+```
+
+Or use Gemini directly without AI Gateway:
+
+```bash
+npx wrangler secret put GOOGLE_API_KEY
+```
 
 ## All Secrets Reference
 
@@ -364,6 +387,7 @@ The `AI_GATEWAY_*` variables take precedence over `ANTHROPIC_*` if both are set.
 | `ANTHROPIC_API_KEY` | Yes* | Direct Anthropic API key (fallback if AI Gateway not configured) |
 | `ANTHROPIC_BASE_URL` | No | Direct Anthropic API base URL (fallback) |
 | `OPENAI_API_KEY` | No | OpenAI API key (alternative provider) |
+| `GOOGLE_API_KEY` | No | Google AI API key for Gemini models (alternative provider) |
 | `CF_ACCESS_TEAM_DOMAIN` | Yes* | Cloudflare Access team domain (required for admin UI) |
 | `CF_ACCESS_AUD` | Yes* | Cloudflare Access application audience (required for admin UI) |
 | `MOLTBOT_GATEWAY_TOKEN` | Yes | Gateway token for authentication (pass via `?token=` query param) |
